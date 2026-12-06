@@ -1372,10 +1372,10 @@ fn data_that_is_not_there_is_null() {
         assert!(hr_font_get_var_coords_normalized(ptr::null_mut(), &raw mut len).is_null());
         assert_eq!(len, 0);
         with_named_font(VARIABLE_FONT, |_, font| {
-            // Coordinates exist once a variation is set, and not before.
+            // Coordinates exist for each axis, before a variation is set too.
             let mut len = 7;
-            assert!(hr_font_get_var_coords_normalized(font, &raw mut len).is_null());
-            assert_eq!(len, 0);
+            assert!(!hr_font_get_var_coords_normalized(font, &raw mut len).is_null());
+            assert_eq!(len, 2);
             let variation = hr_variation_t {
                 tag: u32::from_be_bytes(*b"wdth"),
                 value: 75.0,
@@ -4642,10 +4642,10 @@ fn variations_parse_and_apply() {
         assert!((variation.value - 200.0).abs() < f32::EPSILON);
 
         with_named_font(VARIABLE_FONT, |_, font| {
-            // A font at its defaults carries no coordinates.
+            // A font at its defaults carries a zero for each axis.
             let mut len: c_uint = 0;
             hr_font_get_var_coords_normalized(font, &raw mut len);
-            assert_eq!(len, 0);
+            assert_eq!(len, 2);
 
             let advances = |font: *mut hr_font_t| {
                 let buffer = buffer_with_text(TEXT);
@@ -4682,7 +4682,7 @@ fn variations_parse_and_apply() {
             // Clearing the settings puts the font back where it started.
             hr_font_set_variations(font, ptr::null(), 0);
             hr_font_get_var_coords_normalized(font, &raw mut len);
-            assert_eq!(len, 0);
+            assert_eq!(len, 2);
             assert_eq!(advances(font), at_default);
         });
     }

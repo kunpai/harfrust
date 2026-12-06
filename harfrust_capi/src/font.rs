@@ -376,11 +376,18 @@ impl hr_font_t {
     /// Rebuilds the font instance after a change to variation settings, and
     /// refreshes the normalized coordinate mirror.
     fn set_instance(&mut self, instance: Font) {
-        let coords = instance
+        let mut coords: Vec<c_int> = instance
             .normalized_coords()
             .iter()
             .map(|coord| c_int::from(coord.to_bits()))
             .collect();
+        let axis_count = instance
+            .tables()
+            .fvar()
+            .ok()
+            .and_then(|fvar| fvar.axis_instance_arrays().ok())
+            .map_or(0, |arrays| arrays.axes().len());
+        coords.resize(axis_count, 0);
         let mut prepared = PreparedFont::new(instance);
         if let Some(shaper) = &mut prepared.shaper {
             shaper.set_scale_separate(self.x_scale, self.y_scale);

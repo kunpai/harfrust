@@ -707,7 +707,7 @@ pub(crate) struct LayoutCache {
     pub ot: OtCache,
     pub aat: AatCache,
     pub languages: crate::plan::LanguageCache,
-    pub cmap: CharmapCache,
+    pub cmap: Once<Box<CharmapCache>>,
     pub glyph_names: GlyphNameCache,
     symbol_font_page: Once<u16>,
     legacy_uvs: Once<Option<Box<CachedLegacyUvs>>>,
@@ -729,7 +729,7 @@ impl LayoutCache {
             ot,
             aat,
             languages: crate::plan::LanguageCache::default(),
-            cmap: CharmapCache::new(),
+            cmap: Once::new(),
             glyph_names: Once::new(),
             symbol_font_page: Once::new(),
             legacy_uvs: Once::new(),
@@ -788,7 +788,8 @@ impl<'a> ShaperFont<'a, '_> {
     }
 
     fn cmap_cache(&self) -> Option<&CharmapCache> {
-        self.cache.map(|cache| &cache.cmap)
+        self.cache
+            .map(|cache| &**cache.cmap.get_or_init(|| Box::new(CharmapCache::new())))
     }
 
     fn symbol_font_page(&self) -> u16 {
